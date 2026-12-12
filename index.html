@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>සංඛ්‍යා රටා දූපත - 8 වසර ගණිතය</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Noto+Sans+Sinhala:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+body {
+    font-family: 'Noto Sans Sinhala', sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+body.no-select { user-select: none; }
+input, textarea { user-select: text; }
+.math-font { font-family: 'Fredoka', 'Noto Sans Sinhala', sans-serif; }
+
+@keyframes floatSlow {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-12px) rotate(2deg); }
+}
+@keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 15px rgba(250, 204, 21, 0.4); }
+    50% { box-shadow: 0 0 30px rgba(250, 204, 21, 0.8); }
+}
+@keyframes popIn {
+    0% { transform: scale(0.7); opacity: 0; }
+    70% { transform: scale(1.05); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+}
+.animate-float { animation: floatSlow 4s ease-in-out infinite; }
+.animate-glow { animation: pulseGlow 2.5s infinite; }
+.animate-pop { animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.animate-shake { animation: shake 0.45s ease-in-out; }
+
+.game-btn {
+    transition: all 0.15s ease;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+}
+.game-btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+.game-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+
+.glass-panel {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+#confetti-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 50;
+}
+
+/* Form fields */
+.field {
+    width: 100%;
+    padding: 0.7rem 1rem;
+    border-radius: 0.85rem;
+    background: rgba(255, 255, 255, 0.14);
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    font-weight: 600;
+}
+.field::placeholder { color: rgba(199, 210, 254, 0.55); font-weight: 400; }
+.field:focus { outline: none; border-color: #fbbf24; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.3); }
+.field.invalid { border-color: #fb7185; }
+.field-error { color: #fda4af; font-size: 0.78rem; min-height: 1.1rem; margin-top: 0.25rem; }
+
+/* Admin modal */
+.modal-backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(2, 6, 23, 0.75);
+    display: flex; align-items: center; justify-content: center;
+    padding: 1rem;
+}
+
+/* Admin table */
+.admin-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 760px; }
+.admin-table th {
+    text-align: left; padding: 0.65rem 0.75rem; color: #fcd34d; font-weight: 700;
+    background: rgba(15, 23, 42, 0.8); position: sticky; top: 0; white-space: nowrap;
+}
+.admin-table td { padding: 0.6rem 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.08); vertical-align: middle; }
+.admin-table tbody tr:hover { background: rgba(255, 255, 255, 0.05); }
+
+/* Rank progress under HUD */
+.rank-bar { height: 4px; border-radius: 9999px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.rank-bar > div { height: 100%; background: linear-gradient(90deg, #fbbf24, #f97316); transition: width 0.5s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-float, .animate-glow, .animate-pop, .animate-shake { animation: none; }
+}
+
+</style>
+</head>
+<body class="text-white flex flex-col justify-between no-select">
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- ===== HUD / Header ===== -->
+    <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 z-20">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg border-2 border-amber-200">
+                <svg class="w-7 h-7 text-slate-900" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-extrabold tracking-wide text-amber-300 leading-tight">සංඛ්‍යා රටා දූපත</h1>
+                <p class="text-xs text-indigo-200">8 වසර ගණිතය - අන්තර්ක්‍රියාකාරී ක්‍රීඩාව</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div id="hud-stats" class="hidden flex items-center gap-2 sm:gap-3">
+                <div class="glass-panel px-3 py-1.5 rounded-full flex items-center gap-1.5 text-sm font-bold text-amber-300">
+                    <span>💎</span><span id="score-display" class="math-font text-base">0</span>
+                </div>
+                <div class="glass-panel px-3 py-1.5 rounded-full flex items-center gap-1 text-sm font-bold text-orange-400" title="අඛණ්ඩ නිවැරදි පිළිතුරු">
+                    <span>🔥</span><span id="streak-display" class="math-font text-base">0</span>
+                </div>
+                <div class="glass-panel px-3 py-1.5 rounded-full flex items-center gap-1 text-sm" id="lives-display"><span>❤️</span><span>❤️</span><span>❤️</span></div>
+                <div class="glass-panel px-3 py-1.5 rounded-full w-28 sm:w-36" id="rank-hud" title="">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span id="rank-hud-name" class="truncate">🌱 මට්ටම 1</span>
+                    </div>
+                    <div class="rank-bar mt-1"><div id="rank-hud-bar" style="width:0%"></div></div>
+                </div>
+            </div>
+
+            <!-- Music toggle (icon only) -->
+            <button id="music-btn" onclick="toggleMusic()" aria-pressed="true" title="පසුබිම් සංගීතය" class="glass-panel hover:bg-white/20 w-11 h-11 rounded-xl transition flex items-center justify-center">
+                <svg id="music-on-icon" class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="18" cy="16" r="3" fill="currentColor"/>
+                </svg>
+                <svg id="music-off-icon" class="w-6 h-6 text-indigo-300 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13" opacity=".55"/><circle cx="6" cy="18" r="3" opacity=".55"/><circle cx="18" cy="16" r="3" opacity=".55"/>
+                    <line x1="3" y1="3" x2="21" y2="21" stroke="#fb7185" stroke-width="2.5"/>
+                </svg>
+            </button>
+
+            <button id="sfx-btn" onclick="toggleSFX()" class="glass-panel hover:bg-white/20 w-11 h-11 rounded-xl transition text-base" title="ශබ්ද ප්‍රයෝග">
+                <span id="sfx-icon">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center px-4 py-4 z-10">
+
+        <!-- ==================== 0. REGISTRATION ==================== -->
+        <section id="screen-register" class="w-full max-w-md mx-auto text-center animate-pop">
+            <div class="glass-panel rounded-3xl p-6 sm:p-9 shadow-2xl relative overflow-hidden">
+                <div class="absolute -top-16 -left-16 w-48 h-48 bg-purple-500/20 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute -bottom-16 -right-16 w-56 h-56 bg-amber-500/20 rounded-full blur-2xl pointer-events-none"></div>
+
+                <div class="w-24 h-24 mx-auto mb-3 animate-float">
+                    <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-xl">
+                        <polygon points="100,15 35,45 100,70 165,45" fill="#1e293b" stroke="#fbbf24" stroke-width="3"/>
+                        <rect x="65" y="45" width="70" height="18" rx="6" fill="#334155"/>
+                        <path d="M155,48 L165,78" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="165" cy="80" r="5" fill="#f59e0b"/>
+                        <ellipse cx="100" cy="122" rx="58" ry="62" fill="#6366f1"/>
+                        <ellipse cx="100" cy="132" rx="40" ry="44" fill="#e0e7ff"/>
+                        <text x="100" y="128" text-anchor="middle" fill="#4338ca" font-family="Fredoka" font-weight="bold" font-size="16">1, 3, 6, 10</text>
+                        <text x="100" y="148" text-anchor="middle" fill="#6366f1" font-family="Fredoka" font-weight="bold" font-size="14">Tn = 2n+1</text>
+                        <path d="M42,105 Q20,130 46,155 Q52,135 48,110 Z" fill="#4f46e5"/>
+                        <path d="M158,105 Q180,130 154,155 Q148,135 152,110 Z" fill="#4f46e5"/>
+                        <circle cx="78" cy="85" r="20" fill="#fff" stroke="#312e81" stroke-width="3"/>
+                        <circle cx="122" cy="85" r="20" fill="#fff" stroke="#312e81" stroke-width="3"/>
+                        <circle cx="81" cy="85" r="9" fill="#0f172a"/><circle cx="119" cy="85" r="9" fill="#0f172a"/>
+                        <circle cx="84" cy="82" r="3" fill="#fff"/><circle cx="122" cy="82" r="3" fill="#fff"/>
+                        <polygon points="93,96 107,96 100,110" fill="#f59e0b"/>
+                        <path d="M75,180 L68,190 M80,180 L80,191 M85,180 L92,190" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M115,180 L108,190 M120,180 L120,191 M125,180 L132,190" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+                </div>
+
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 mb-1">
+                    සංඛ්‍යා රටා දූපතට සාදරයෙන් පිළිගනිමු!
+                </h2>
+                <p class="text-indigo-100 text-sm mb-6">ප්‍රශ්න වලට යාමට පෙර ඔබේ විස්තර ඇතුළත් කරන්න.</p>
+
+                <div class="text-left space-y-3 mb-6" id="register-form">
+                    <div>
+                        <label for="reg-name" class="block text-xs font-semibold text-amber-200 mb-1.5">සම්පූර්ණ නම</label>
+                        <input type="text" id="reg-name" class="field" placeholder="උදා: කසුන් පෙරේරා" maxlength="60" autocomplete="name">
+                        <p id="reg-name-error" class="field-error"></p>
+                    </div>
+                    <div>
+                        <label for="reg-phone" class="block text-xs font-semibold text-amber-200 mb-1.5">දුරකථන අංකය</label>
+                        <input type="tel" id="reg-phone" class="field math-font" placeholder="07X XXX XXXX" maxlength="16" inputmode="tel" autocomplete="tel">
+                        <p id="reg-phone-error" class="field-error"></p>
+                    </div>
+                </div>
+
+                <button onclick="submitRegistration()" class="game-btn animate-glow w-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-900 font-extrabold text-base sm:text-lg px-6 py-3.5 rounded-2xl">
+                    ප්‍රශ්න වලට යන්න ➔
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 1. LEVEL SELECT ==================== -->
+        <section id="screen-home" class="hidden w-full max-w-4xl mx-auto text-center">
+            <div class="glass-panel rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+                <div class="absolute -top-16 -left-16 w-48 h-48 bg-purple-500/20 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute -bottom-16 -right-16 w-56 h-56 bg-amber-500/20 rounded-full blur-2xl pointer-events-none"></div>
+
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-amber-300 mb-1">ආයුබෝවන්, <span id="home-player-name"></span>!</h2>
+                <p class="text-indigo-100 text-sm mb-1">8 වසර ගණිතය <strong>"සංඛ්‍යා රටා"</strong> පාඩමේ අදියරක් තෝරාගන්න.</p>
+                <button onclick="changePlayer()" class="text-xs text-indigo-300 hover:text-white underline mb-6">ඔබ නොවේද? වෙනත් ක්‍රීඩකයෙක් ලෙස ඇතුල් වන්න</button>
+
+                <!-- Score levels legend -->
+                <div id="rank-legend" class="flex flex-wrap items-center justify-center gap-2 mb-6 text-xs"></div>
+
+                <div id="lesson-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-7 text-left"></div>
+
+                <button onclick="startFullAdventure()" class="game-btn animate-glow bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-900 font-extrabold text-base sm:text-lg px-8 py-3.5 rounded-2xl inline-flex items-center gap-2.5">
+                    <span>🚀</span><span>සම්පූර්ණ වික්‍රමය අරඹන්න (සියලු පාඩම්)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 2. GAMEPLAY ==================== -->
+        <section id="screen-game" class="hidden w-full max-w-4xl mx-auto">
+            <div class="glass-panel rounded-3xl p-5 sm:p-8 shadow-2xl relative">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span id="level-badge" class="bg-indigo-600/80 border border-indigo-400/50 text-indigo-100 text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full"></span>
+                        <span id="question-counter" class="text-xs sm:text-sm text-amber-300 font-bold"></span>
+                    </div>
+                    <button onclick="goHome()" class="text-xs text-indigo-200 hover:text-white underline">මුල් පිටුවට</button>
+                </div>
+
+                <div class="w-full h-3 bg-slate-900/60 rounded-full overflow-hidden mb-6 border border-white/10">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-orange-500 transition-all duration-500 rounded-full" style="width: 20%;"></div>
+                </div>
+
+                <div class="text-center mb-5">
+                    <h3 id="question-text" class="text-lg sm:text-2xl font-bold text-white leading-snug"></h3>
+                </div>
+
+                <div id="visual-stage" class="bg-slate-900/65 border-2 border-indigo-400/30 rounded-2xl p-4 sm:p-6 mb-6 flex flex-col items-center justify-center min-h-[160px]"></div>
+
+                <!-- Explanation shown after a wrong answer -->
+                <div id="explain-box" class="hidden bg-amber-500/20 border border-amber-400/50 rounded-2xl p-3.5 mb-5 text-center animate-pop">
+                    <p class="text-amber-200 text-sm sm:text-base font-semibold">📘 <span id="explain-text"></span></p>
+                </div>
+
+                <div id="options-grid" class="grid grid-cols-2 gap-3 sm:gap-4 mb-5"></div>
+
+                <div id="feedback-area" class="hidden flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-white/10">
+                    <span id="feedback-msg" class="font-bold text-sm sm:text-base text-center sm:text-left"></span>
+                    <button id="next-btn" onclick="nextQuestion()" class="game-btn bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-sm px-5 py-2.5 rounded-xl">ඊළඟ ප්‍රශ්නය ➔</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. RESULT ==================== -->
+        <section id="screen-result" class="hidden w-full max-w-2xl mx-auto text-center animate-pop">
+            <div class="glass-panel rounded-3xl p-6 sm:p-10 shadow-2xl border-2 border-amber-300/40">
+                <div class="w-28 h-28 mx-auto mb-4 animate-float">
+                    <svg viewBox="0 0 160 160" class="w-full h-full drop-shadow-xl">
+                        <circle cx="80" cy="80" r="65" fill="rgba(251,191,36,0.2)"/>
+                        <path d="M45,35 H115 V65 C115,92 98,108 80,108 C62,108 45,92 45,65 Z" fill="#fbbf24" stroke="#f59e0b" stroke-width="3"/>
+                        <path d="M45,45 H28 C28,70 40,78 48,78" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M115,45 H132 C132,70 120,78 112,78" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+                        <rect x="72" y="108" width="16" height="22" fill="#d97706"/>
+                        <rect x="52" y="128" width="56" height="14" rx="4" fill="#92400e"/>
+                        <polygon points="80,50 85,63 99,63 88,71 92,84 80,76 68,84 72,71 61,63 75,63" fill="#fff"/>
+                    </svg>
+                </div>
+
+                <h2 id="result-title" class="text-2xl sm:text-3xl font-extrabold text-amber-300 mb-1"></h2>
+                <p id="result-player" class="text-indigo-200 text-base sm:text-lg font-semibold mb-5"></p>
+
+                <div class="bg-slate-900/60 rounded-2xl p-5 mb-4 grid grid-cols-3 gap-3 border border-white/10">
+                    <div><p class="text-xs text-indigo-300 mb-1">මුළු ලකුණු</p><p id="final-score" class="math-font text-2xl sm:text-3xl font-bold text-amber-400">0</p></div>
+                    <div><p class="text-xs text-indigo-300 mb-1">නිවැරදි පිළිතුරු</p><p id="final-correct" class="math-font text-2xl sm:text-3xl font-bold text-emerald-400">0/0</p></div>
+                    <div><p class="text-xs text-indigo-300 mb-1">තරු ඇගයීම</p><p id="final-stars" class="text-xl sm:text-2xl">⭐</p></div>
+                </div>
+
+                <div class="bg-slate-900/60 rounded-2xl p-4 mb-6 border border-white/10">
+                    <p class="text-xs text-indigo-300 mb-1">ඔබේ මට්ටම</p>
+                    <p id="final-rank" class="text-xl sm:text-2xl font-extrabold"></p>
+                    <p id="final-rank-next" class="text-xs text-indigo-200 mt-1"></p>
+                </div>
+
+                <p id="result-encouragement" class="text-sm text-indigo-100 mb-7 leading-relaxed"></p>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="replayCurrent()" class="game-btn bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold px-6 py-3 rounded-2xl">🔄 නැවත ක්‍රීඩා කරන්න</button>
+                    <button onclick="goHome()" class="game-btn bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold px-6 py-3 rounded-2xl">🏠 වෙනත් අදියරක් තෝරන්න</button>
+                </div>
+            </div>
+        </section>
+
+        
+    </main>
+
+    <footer class="text-center py-3 text-xs text-indigo-300/70 z-10">
+        8 වසර ගණිතය - සංඛ්‍යා රටා (Number Patterns) | ශ්‍රී ලංකා පාසල් විෂය නිර්දේශය ඇසුරිනි
+        <div class="mt-2"><a href="admin.html" title="Admin Panel" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-panel hover:bg-white/20 text-xs font-bold text-amber-200">🛡️ Admin</a></div>
+        <p class="mt-3 text-[11px] leading-relaxed text-indigo-300/70">
+            2026 © All Rights Reserved<br>
+            Redesign, Rebuild and Maintaining by - <span class="font-semibold text-amber-200/90">Sakindu Daham</span>
+        </p>
+    </footer>
+
+    <script>
+/* =========================================================================
+   ප්‍රශ්න ගබඩාව, අදියර නාම සහ ලකුණු මට්ටම් (Levels)
+   ලකුණු මට්ටම් වෙනස් කරන්න අවශ්‍ය නම් පහත RANKS ලැයිස්තුව සංස්කරණය කරන්න.
+   ========================================================================= */
+const QUESTION_BANK = {
+    // LEVEL 1: සරල සංඛ්‍යා රටා (Simple Arithmetic Patterns)
+    1: [
+        {
+            prompt: "පහත සංඛ්‍යා රටාවේ ඊළඟට එන සංඛ්‍යාව කුමක්ද?",
+            type: "sequence",
+            items: ["4", "9", "14", "19", "?"],
+            options: ["23", "24", "25", "22"],
+            answer: "24",
+            hint: "සෑම පදයකටම +5 බැගින් එකතු වේ (19 + 5 = 24)."
+        },
+        {
+            prompt: "අඩු වෙමින් යන මෙම සංඛ්‍යා රටාවේ හිස්තැන පුරවන්න:",
+            type: "sequence",
+            items: ["50", "43", "36", "?", "22"],
+            options: ["30", "28", "29", "31"],
+            answer: "29",
+            hint: "පෙර පදයෙන් 7 බැගින් අඩු වේ (36 - 7 = 29)."
+        },
+        {
+            prompt: "මෙම සංඛ්‍යා රටාවේ 6 වන පදය සොයන්න:",
+            type: "sequence",
+            items: ["3", "7", "11", "15", "19", "?"],
+            options: ["21", "23", "24", "25"],
+            answer: "23",
+            hint: "පොදු අන්තරය +4 වේ. 5 වන පදය වන 19 ට 4 ක් එකතු කරන්න."
+        },
+        {
+            prompt: "සංඛ්‍යා රටාව සම්පූර්ණ කරන්න:",
+            type: "sequence",
+            items: ["12", "20", "28", "36", "?"],
+            options: ["42", "44", "46", "40"],
+            answer: "44",
+            hint: "සෑම පදයක්ම 8 බැගින් වැඩි වේ (36 + 8 = 44)."
+        },
+        {
+            prompt: "පහත රටාවේ හිස්තැනට ගැළපෙන සංඛ්‍යාව තෝරන්න:",
+            type: "sequence",
+            items: ["100", "88", "76", "64", "?"],
+            options: ["54", "50", "52", "48"],
+            answer: "52",
+            hint: "පදයෙන් පදයට 12 බැගින් අඩු වේ (64 - 12 = 52)."
+        }
+    ],
+
+    // LEVEL 2: විශේෂ සංඛ්‍යා රටා (Triangular & Square Numbers)
+    2: [
+        {
+            prompt: "ත්‍රිකෝණ සංඛ්‍යා රටාවේ (Triangular Numbers) 5 වන පදය කුමක්ද?",
+            type: "sequence",
+            items: ["1", "3", "6", "10", "?"],
+            options: ["14", "15", "16", "12"],
+            answer: "15",
+            hint: "1 (+2) ➔ 3 (+3) ➔ 6 (+4) ➔ 10 (+5) ➔ 15 වේ."
+        },
+        {
+            prompt: "සමචතුරස්‍ර සංඛ්‍යා රටාවේ (Square Numbers) හිස්තැන පුරවන්න:",
+            type: "sequence",
+            items: ["1", "4", "9", "16", "?", "36"],
+            options: ["20", "24", "25", "30"],
+            answer: "25",
+            hint: "මේවා පිළිවෙළින් 1², 2², 3², 4², 5² වේ. 5 × 5 = 25."
+        },
+        {
+            prompt: "පහත සංඛ්‍යා අතුරින් 'ත්‍රිකෝණ සංඛ්‍යාවක්' වන්නේ කුමක්ද?",
+            type: "sequence",
+            items: ["1", "3", "6", "10", "15", "?"],
+            options: ["18", "20", "21", "24"],
+            answer: "21",
+            hint: "6 වන ත්‍රිකෝණ සංඛ්‍යාව = 1 + 2 + 3 + 4 + 5 + 6 = 21."
+        },
+        {
+            prompt: "8 වන සමචතුරස්‍ර සංඛ්‍යාව කීයද?",
+            type: "sequence",
+            items: ["1", "4", "9", "...", "T8 = ?"],
+            options: ["16", "49", "64", "81"],
+            answer: "64",
+            hint: "n වන සමචතුරස්‍ර සංඛ්‍යාව n² වේ. එනම් 8 × 8 = 64."
+        },
+        {
+            prompt: "අනුයාත ත්‍රිකෝණ සංඛ්‍යා දෙකක් වන 6 සහ 10 එකතු කළ විට ලැබෙන්නේ කුමන සමචතුරස්‍ර සංඛ්‍යාවද?",
+            type: "sequence",
+            items: ["6 + 10", "=", "?"],
+            options: ["14", "15", "16", "18"],
+            answer: "16",
+            hint: "අනුයාත ත්‍රිකෝණ සංඛ්‍යා 2ක එකතුව සැමවිටම සමචතුරස්‍ර සංඛ්‍යාවකි (6 + 10 = 16)."
+        }
+    ],
+
+    // LEVEL 3: රූප රටා (Visual Dot & Matchstick Patterns)
+    3: [
+        {
+            prompt: "පහත තිත් රටාව නිරීක්ෂණය කර 4 වන රූපයේ ඇති මුළු තිත් ගණන සොයන්න:",
+            type: "visual-triangle",
+            steps: [1, 2, 3],
+            options: ["8", "9", "10", "12"],
+            answer: "10",
+            hint: "1 වන රූපයේ තිත් 1යි, 2 වන රූපයේ 3යි, 3 වන රූපයේ 6යි. 4 වන රූපයට තවත් තිත් 4ක් එකතු වේ (6 + 4 = 10)."
+        },
+        {
+            prompt: "සමචතුරස්‍ර තිත් රටාවේ 4 වන පියවරේ ඇති තිත් ගණන කීයද?",
+            type: "visual-square",
+            steps: [1, 2, 3],
+            options: ["12", "15", "16", "20"],
+            answer: "16",
+            hint: "1×1=1, 2×2=4, 3×3=9. එබැවින් 4 වන පියවරේ 4×4 = 16 ක් ඇත."
+        },
+        {
+            prompt: "ගිනිකූරු වලින් සාදන ලද සමචතුරස්‍ර රටාවේ 4 වන රූපයට අවශ්‍ය ගිනිකූරු ගණන කීයද?",
+            type: "visual-match-squares",
+            steps: [1, 2, 3],
+            options: ["12", "13", "15", "16"],
+            answer: "13",
+            hint: "පළමු කොටුවට ගිනිකූරු 4යි. ඉන්පසු සෑම කොටුවකටම 3 බැගින් එකතු වේ: 4, 7, 10, 13."
+        },
+        {
+            prompt: "L-හැඩැති තිත් රටාව නිරීක්ෂණය කර 4 වන රූපයේ තිත් ගණන තෝරන්න:",
+            type: "visual-lshape",
+            steps: [1, 2, 3],
+            options: ["6", "7", "8", "9"],
+            answer: "7",
+            hint: "තිත් ගණන 1, 3, 5 ලෙස ඔත්තේ සංඛ්‍යා රටාවට (+2 බැගින්) වැඩි වේ. 5 + 2 = 7."
+        },
+        {
+            prompt: "ගිනිකූරු ත්‍රිකෝණ රටාවේ 4 වන රූපය සෑදීමට ගිනිකූරු කීයක් අවශ්‍යද?",
+            type: "visual-match-triangles",
+            steps: [1, 2, 3],
+            options: ["8", "9", "10", "12"],
+            answer: "9",
+            hint: "පළමු ත්‍රිකෝණයට 3යි. ඉන්පසු 2 බැගින් එකතු වේ: 3, 5, 7, 9."
+        }
+    ],
+
+    // LEVEL 4: පොදු පදය සෙවීම (General Term Tn)
+    4: [
+        {
+            prompt: "3, 6, 9, 12, ... සංඛ්‍යා රටාවේ n වන පදය (පොදු පදය Tn) කුමක්ද?",
+            type: "sequence",
+            items: ["3", "6", "9", "12", "Tn = ?"],
+            options: ["n + 3", "3n", "3n + 1", "2n + 1"],
+            answer: "3n",
+            hint: "මේවා 3 හි ගුණාකාර වේ. n=1 විට 3×1=3, n=2 විට 3×2=6. එබැවින් පොදු පදය 3n වේ."
+        },
+        {
+            prompt: "3, 5, 7, 9, ... ඔත්තේ සංඛ්‍යා රටාවේ පොදු පදය (Tn) තෝරන්න:",
+            type: "sequence",
+            items: ["3", "5", "7", "9", "Tn = ?"],
+            options: ["2n", "2n - 1", "2n + 1", "n + 2"],
+            answer: "2n + 1",
+            hint: "පොදු අන්තරය 2 නිසා 2n වලින් පටන් ගනී. n=1 විට 2(1)+1 = 3 ලැබේ."
+        },
+        {
+            prompt: "යම් සංඛ්‍යා රටාවක පොදු පදය Tn = 4n - 1 නම්, එහි 5 වන පදය කීයද?",
+            type: "sequence",
+            items: ["Tn = 4n - 1", "➔", "T5 = ?"],
+            options: ["18", "19", "20", "21"],
+            answer: "19",
+            hint: "n වෙනුවට 5 ආදේශ කරන්න: (4 × 5) - 1 = 20 - 1 = 19."
+        },
+        {
+            prompt: "5, 9, 13, 17, ... සංඛ්‍යා රටාවේ පොදු පදය (Tn) කුමක්ද?",
+            type: "sequence",
+            items: ["5", "9", "13", "17", "Tn = ?"],
+            options: ["4n + 1", "4n - 1", "5n - 1", "n + 4"],
+            answer: "4n + 1",
+            hint: "පොදු අන්තරය +4 වේ (4n). පළමු පදය 5 ලැබීමට 4(1) + 1 = 5 විය යුතුය."
+        },
+        {
+            prompt: "පොදු පදය Tn = n² + 1 වන රටාවේ 4 වන පදය සොයන්න:",
+            type: "sequence",
+            items: ["Tn = n² + 1", "➔", "T4 = ?"],
+            options: ["9", "15", "17", "16"],
+            answer: "17",
+            hint: "n = 4 ආදේශ කළ විට: 4² + 1 = 16 + 1 = 17."
+        }
+    ]
+};
+
+const LEVEL_NAMES = {
+    1: "අදියර 01: සරල සංඛ්‍යා රටා",
+    2: "අදියර 02: විශේෂ සංඛ්‍යා රටා",
+    3: "අදියර 03: රූප රටා (Visual)",
+    4: "අදියර 04: පොදු පදය (Tn)"
+};
+
+/* ලකුණු අනුව ක්‍රීඩක මට්ටම් (min = අවශ්‍ය අවම ලකුණු)
+   නිවැරදි පිළිතුරක් = ලකුණු 20 (+ අඛණ්ඩව නිවැරදි නම් 5ක බෝනස්).
+   සම්පූර්ණ වික්‍රමයේ (ප්‍රශ්න 12) උපරිම ලකුණු = 295 */
+const RANKS = [
+    { level: 1, min: 0,   icon: "🌱", name: "ආධුනිකයා",       color: "#a3e635" },
+    { level: 2, min: 40,  icon: "🥉", name: "ඉගෙනුම්කරු",      color: "#fb923c" },
+    { level: 3, min: 100, icon: "🥈", name: "දක්ෂයා",          color: "#cbd5e1" },
+    { level: 4, min: 170, icon: "🥇", name: "විශාරදයා",        color: "#fbbf24" },
+    { level: 5, min: 240, icon: "💎", name: "සංඛ්‍යා ශූරයා",    color: "#67e8f9" }
+];
+
+function getRank(score) {
+    let r = RANKS[0];
+    for (const x of RANKS) if (score >= x.min) r = x;
+    return r;
+}
+
+function getNextRank(score) {
+    return RANKS.find(x => x.min > score) || null;
+}
+
+
+/* Firestore හි පාඩම් නැති විට භාවිතා වන built-in පාඩම් (Admin Panel එකෙන් ආනයනය කළ හැක) */
+const BUILTIN_LESSONS = [
+    ['🌴', 'සරල සංඛ්‍යා රටා', 'පොදු අන්තරය හඳුනාගෙන ඊළඟ පදය සොයමු.'],
+    ['🔷', 'විශේෂ සංඛ්‍යා රටා', 'ත්‍රිකෝණ සංඛ්‍යා සහ සමචතුරස්‍ර සංඛ්‍යා.'],
+    ['🔮', 'රූප රටා (Visual)', 'තිත් රටා සහ ගිනිකූරු රටා නිරීක්ෂණය කරමු.'],
+    ['👑', 'පොදු පදය (Tn)', 'n වන පදය සඳහා වීජීය ප්‍රකාශනය සොයමු.']
+].map(([icon, title, desc], i) => ({ id: 'b' + (i + 1), order: i + 1, icon, title, desc, questions: QUESTION_BANK[i + 1] }));
+
+</script>
+    <script>
+/* රූප රටා (Level 3) සඳහා SVG ජනක */
+function renderVisualSVG(type) {
+    if (type === 'visual-triangle') {
+        // Triangular dots: Step 1 (1), Step 2 (3), Step 3 (6), Step 4 (?)
+        return `
+        <svg viewBox="0 0 540 135" class="w-full max-w-xl h-auto">
+            <!-- Step 1 -->
+            <g transform="translate(45, 20)">
+                <rect x="-35" y="-10" width="70" height="95" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.15)"/>
+                <circle cx="0" cy="40" r="8" fill="#34d399"/>
+                <text x="0" y="105" text-anchor="middle" fill="#cbd5e1" font-size="13" font-family="Noto Sans Sinhala">1 වන රූපය</text>
+            </g>
+            <!-- Step 2 -->
+            <g transform="translate(175, 20)">
+                <rect x="-40" y="-10" width="80" height="95" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.15)"/>
+                <circle cx="0" cy="24" r="8" fill="#34d399"/>
+                <circle cx="-13" cy="48" r="8" fill="#fbbf24"/>
+                <circle cx="13" cy="48" r="8" fill="#fbbf24"/>
+                <text x="0" y="105" text-anchor="middle" fill="#cbd5e1" font-size="13" font-family="Noto Sans Sinhala">2 වන රූපය</text>
+            </g>
+            <!-- Step 3 -->
+            <g transform="translate(315, 20)">
+                <rect x="-48" y="-10" width="96" height="95" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.15)"/>
+                <circle cx="0" cy="14" r="7" fill="#34d399"/>
+                <circle cx="-12" cy="35" r="7" fill="#fbbf24"/>
+                <circle cx="12" cy="35" r="7" fill="#fbbf24"/>
+                <circle cx="-24" cy="56" r="7" fill="#38bdf8"/>
+                <circle cx="0" cy="56" r="7" fill="#38bdf8"/>
+                <circle cx="24" cy="56" r="7" fill="#38bdf8"/>
+                <text x="0" y="105" text-anchor="middle" fill="#cbd5e1" font-size="13" font-family="Noto Sans Sinhala">3 වන රූපය</text>
+            </g>
+            <!-- Step 4 (?) -->
+            <g transform="translate(460, 20)">
+                <rect x="-45" y="-10" width="90" height="95" rx="12" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5,5"/>
+                <text x="0" y="48" text-anchor="middle" fill="#fbbf24" font-size="34" font-weight="bold" font-family="Fredoka">?</text>
+                <text x="0" y="105" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="bold" font-family="Noto Sans Sinhala">4 වන රූපය</text>
+            </g>
+        </svg>`;
+    }
+
+    if (type === 'visual-square') {
+        // Square dots: 1x1, 2x2, 3x3, ?
+        const drawGrid = (n, cx, cy, color) => {
+            let dots = '';
+            const gap = 18;
+            const startX = cx - ((n - 1) * gap) / 2;
+            const startY = cy - ((n - 1) * gap) / 2;
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) {
+                    dots += `<circle cx="${startX + c * gap}" cy="${startY + r * gap}" r="6.5" fill="${color}"/>`;
+                }
+            }
+            return dots;
+        };
+        return `
+        <svg viewBox="0 0 540 135" class="w-full max-w-xl h-auto">
+            <g transform="translate(50, 15)">
+                <rect x="-35" y="0" width="70" height="80" rx="12" fill="rgba(255,255,255,0.06)"/>
+                ${drawGrid(1, 0, 40, '#f472b6')}
+                <text x="0" y="100" text-anchor="middle" fill="#cbd5e1" font-size="13">1 වන රූපය</text>
+            </g>
+            <g transform="translate(180, 15)">
+                <rect x="-40" y="0" width="80" height="80" rx="12" fill="rgba(255,255,255,0.06)"/>
+                ${drawGrid(2, 0, 40, '#38bdf8')}
+                <text x="0" y="100" text-anchor="middle" fill="#cbd5e1" font-size="13">2 වන රූපය</text>
+            </g>
+            <g transform="translate(315, 15)">
+                <rect x="-45" y="0" width="90" height="80" rx="12" fill="rgba(255,255,255,0.06)"/>
+                ${drawGrid(3, 0, 40, '#34d399')}
+                <text x="0" y="100" text-anchor="middle" fill="#cbd5e1" font-size="13">3 වන රූපය</text>
+            </g>
+            <g transform="translate(460, 15)">
+                <rect x="-45" y="0" width="90" height="80" rx="12" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5,5"/>
+                <text x="0" y="50" text-anchor="middle" fill="#fbbf24" font-size="34" font-weight="bold" font-family="Fredoka">?</text>
+                <text x="0" y="100" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="bold">4 වන රූපය</text>
+            </g>
+        </svg>`;
+    }
+
+    if (type === 'visual-match-squares') {
+        // Connected matchstick squares: 1 square (4), 2 squares (7), 3 squares (10)
+        const drawMatchSquares = (count, xOffset) => {
+            let s = '';
+            const size = 34;
+            for (let i = 0; i < count; i++) {
+                const x = xOffset + i * size;
+                const y = 32;
+                // Top, Bottom, Right sticks
+                s += `<line x1="${x+2}" y1="${y}" x2="${x+size-2}" y2="${y}" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>`;
+                s += `<line x1="${x+2}" y1="${y+size}" x2="${x+size-2}" y2="${y+size}" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>`;
+                s += `<line x1="${x+size}" y1="${y+2}" x2="${x+size}" y2="${y+size-2}" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>`;
+                s += `<circle cx="${x+size}" cy="${y+3}" r="3" fill="#ef4444"/>`;
+                if (i === 0) {
+                    s += `<line x1="${x}" y1="${y+2}" x2="${x}" y2="${y+size-2}" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>`;
+                    s += `<circle cx="${x}" cy="${y+3}" r="3" fill="#ef4444"/>`;
+                }
+            }
+            return s;
+        };
+        return `
+        <svg viewBox="0 0 540 125" class="w-full max-w-xl h-auto">
+            <g>
+                ${drawMatchSquares(1, 35)}
+                <text x="52" y="95" text-anchor="middle" fill="#cbd5e1" font-size="12">රූපය 1 (4)</text>
+            </g>
+            <g>
+                ${drawMatchSquares(2, 130)}
+                <text x="164" y="95" text-anchor="middle" fill="#cbd5e1" font-size="12">රූපය 2 (7)</text>
+            </g>
+            <g>
+                ${drawMatchSquares(3, 255)}
+                <text x="306" y="95" text-anchor="middle" fill="#cbd5e1" font-size="12">රූපය 3 (10)</text>
+            </g>
+            <g transform="translate(455, 18)">
+                <rect x="-42" y="0" width="84" height="62" rx="10" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5,5"/>
+                <text x="0" y="42" text-anchor="middle" fill="#fbbf24" font-size="30" font-weight="bold" font-family="Fredoka">?</text>
+                <text x="0" y="77" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="bold">රූපය 4 (?)</text>
+            </g>
+        </svg>`;
+    }
+
+    if (type === 'visual-lshape') {
+        // L-shape dots: 1, 3, 5, ?
+        return `
+        <svg viewBox="0 0 540 130" class="w-full max-w-xl h-auto">
+            <!-- Step 1: 1 dot -->
+            <g transform="translate(55, 65)">
+                <circle cx="0" cy="0" r="8" fill="#a78bfa"/>
+                <text x="0" y="38" text-anchor="middle" fill="#cbd5e1" font-size="12">රූපය 1 (1)</text>
+            </g>
+            <!-- Step 2: 3 dots -->
+            <g transform="translate(175, 65)">
+                <circle cx="-12" cy="0" r="8" fill="#a78bfa"/>
+                <circle cx="-12" cy="-22" r="8" fill="#34d399"/>
+                <circle cx="10" cy="0" r="8" fill="#34d399"/>
+                <text x="0" y="38" text-anchor="middle" fill="#cbd5e1" font-size="12">රූපය 2 (3)</text>
+            </g>
+            <!-- Step 3: 5 dots -->
+            <g transform="translate(310, 65)">
+                <circle cx="-20" cy="0" r="7.5" fill="#a78bfa"/>
+                <circle cx="-20" cy="-20" r="7.5" fill="#34d399"/>
+                <circle cx="0" cy="0" r="7.5" fill="#34d399"/>
+                <circle cx="-20" cy="-40" r="7.5" fill="#fbbf24"/>
+                <circle cx="20" cy="0" r="7.5" fill="#fbbf24"/>
+                <text x="0" y="38" text-anchor="middle" fill="#cbd5e1" font-size="12">රූපය 3 (5)</text>
+            </g>
+            <!-- Step 4 -->
+            <g transform="translate(455, 20)">
+                <rect x="-42" y="0" width="84" height="65" rx="10" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5,5"/>
+                <text x="0" y="44" text-anchor="middle" fill="#fbbf24" font-size="30" font-weight="bold" font-family="Fredoka">?</text>
+                <text x="0" y="83" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="bold">රූපය 4 (?)</text>
+            </g>
+        </svg>`;
+    }
+
+    if (type === 'visual-match-triangles') {
+        // Matchstick triangles: 1 (3), 2 (5), 3 (7), 4 (?)
+        const drawTri = (count, startX) => {
+            let s = '';
+            const w = 36;
+            const h = 32;
+            const baseY = 65;
+            for (let i = 0; i < count; i++) {
+                const x = startX + i * w;
+                // Base
+                s += `<line x1="${x+2}" y1="${baseY}" x2="${x+w-2}" y2="${baseY}" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>`;
+                // Left slant
+                s += `<line x1="${x+1}" y1="${baseY-2}" x2="${x+w/2-1}" y2="${baseY-h}" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>`;
+                // Right slant
+                s += `<line x1="${x+w/2+1}" y1="${baseY-h}" x2="${x+w-1}" y2="${baseY-2}" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>`;
+                s += `<circle cx="${x+w/2}" cy="${baseY-h}" r="3" fill="#ef4444"/>`;
+            }
+            return s;
+        };
+        return `
+        <svg viewBox="0 0 540 120" class="w-full max-w-xl h-auto">
+            <g>
+                ${drawTri(1, 35)}
+                <text x="53" y="92" text-anchor="middle" fill="#cbd5e1" font-size="12">රූපය 1 (3)</text>
+            </g>
+            <g>
+                ${drawTri(2, 130)}
+                <text x="166" y="92" text-anchor="middle" fill="#cbd5e1" font-size="12">රූපය 2 (5)</text>
+            </g>
+            <g>
+                ${drawTri(3, 250)}
+                <text x="304" y="92" text-anchor="middle" fill="#cbd5e1" font-size="12">රූපය 3 (7)</text>
+            </g>
+            <g transform="translate(455, 18)">
+                <rect x="-42" y="0" width="84" height="60" rx="10" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5,5"/>
+                <text x="0" y="40" text-anchor="middle" fill="#fbbf24" font-size="30" font-weight="bold" font-family="Fredoka">?</text>
+                <text x="0" y="74" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="bold">රූපය 4 (?)</text>
+            </g>
+        </svg>`;
+    }
+    return '';
+}
+
+</script>
+    <script>
+/* =========================================================================
+   Firebase (Firestore + Authentication) දත්ත ස්ථරය
+   Collections: players (ක්‍රීඩක ප්‍රතිඵල), lessons (පාඩම් + ප්‍රශ්න)
+   Admin ලොගින් වීම: Firebase Authentication (Email/Password) - ADMIN_EMAIL පරිශීලකයා
+   සටහන: සාමාන්‍ය (classic) script එකක් ලෙස ලියා ඇත - Firebase පමණක් dynamic import කරයි.
+   ========================================================================= */
+(function () {
+    const BASE = 'https://www.gstatic.com/firebasejs/13.5.0/';
+    const firebaseConfig = {
+        apiKey: "AIzaSyDtx8Pbq8slo0dGhBGgKeGQL4g0yVov92M",
+        authDomain: "hasantha-sir-maths-site.firebaseapp.com",
+        projectId: "hasantha-sir-maths-site",
+        storageBucket: "hasantha-sir-maths-site.firebasestorage.app",
+        messagingSenderId: "2317191002",
+        appId: "1:2317191002:web:e13cf25f70e1e11e645563"
+    };
+    const ADMIN_EMAIL = "admin@hsmc.lk";   // Firebase Console හි Admin පරිශීලකයා සාදන Email එක
+
+    let M = null;
+    const ready = (async () => {
+        const [a, f, au] = await Promise.all([
+            import(BASE + 'firebase-app.js'), import(BASE + 'firebase-firestore.js'), import(BASE + 'firebase-auth.js')
+        ]);
+        const app = a.initializeApp(firebaseConfig);
+        M = { f, au, fs: f.getFirestore(app), auth: au.getAuth(app) };
+    })();
+    ready.catch(e => console.error('Firebase load failed', e));
+    const m = async () => { await ready; return M; };
+
+    const all = async name => {
+        const { f, fs } = await m();
+        return (await f.getDocs(f.collection(fs, name))).docs.map(d => ({ ...d.data(), id: d.id }));
+    };
+    const wipe = async (name, ids) => {
+        const { f, fs } = await m();
+        for (let i = 0; i < ids.length; i += 400) {
+            const b = f.writeBatch(fs);
+            ids.slice(i, i + 400).forEach(id => b.delete(f.doc(fs, name, id)));
+            await b.commit();
+        }
+    };
+
+    window.DB = {
+        savePlayer: async r => { const { f, fs } = await m(); await f.setDoc(f.doc(fs, 'players', r.id), r); return true; },
+        getAll: () => all('players'),
+        remove: async id => { const { f, fs } = await m(); return f.deleteDoc(f.doc(fs, 'players', id)); },
+        clear: async () => wipe('players', (await all('players')).map(r => r.id)),
+
+        getLessons: async () => (await all('lessons')).sort((a, b) => (a.order || 0) - (b.order || 0)),
+        saveLesson: async l => { const { f, fs } = await m(); return f.setDoc(f.doc(fs, 'lessons', l.id), l); },
+        deleteLesson: async id => { const { f, fs } = await m(); return f.deleteDoc(f.doc(fs, 'lessons', id)); },
+
+        login: async pw => { const { au, auth } = await m(); return au.signInWithEmailAndPassword(auth, ADMIN_EMAIL, pw); },
+        logout: async () => { const { au, auth } = await m(); return au.signOut(auth); },
+        onAuth: async cb => { const { au, auth } = await m(); return au.onAuthStateChanged(auth, cb); },
+        changePassword: async (current, next) => {
+            const { au, auth } = await m(); const u = auth.currentUser;
+            await au.reauthenticateWithCredential(u, au.EmailAuthProvider.credential(ADMIN_EMAIL, current));
+            await au.updatePassword(u, next);
+        }
+    };
+})();
+
+</script>
+    <script>
+/* =========================================================================
+   Web Audio API - ශබ්ද ප්‍රයෝග සහ පසුබිම් සංගීතය
+   ========================================================================= */
+const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+
+const AudioEngine = {
+    ctx: null,
+    sfxEnabled: true,
+    musicEnabled: store.get('sankhya_music') !== '0',
+    musicInterval: null,
+    noteIndex: 0,
+
+    init() {
+        if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+    },
+
+    playTone(freq, type = 'sine', duration = 0.25, volume = 0.2, delay = 0) {
+        if (!this.sfxEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+    },
+
+    click() { this.playTone(520, 'sine', 0.09, 0.15); },
+
+    correct() {
+        this.playTone(523.25, 'triangle', 0.22, 0.22, 0.00);
+        this.playTone(659.25, 'triangle', 0.22, 0.22, 0.08);
+        this.playTone(783.99, 'triangle', 0.22, 0.22, 0.16);
+        this.playTone(1046.50, 'sine', 0.45, 0.25, 0.24);
+    },
+
+    wrong() {
+        this.playTone(220, 'sawtooth', 0.18, 0.12, 0.00);
+        this.playTone(185, 'sawtooth', 0.28, 0.12, 0.14);
+    },
+
+    error() {
+        this.playTone(200, 'square', 0.12, 0.08, 0);
+    },
+
+    levelUp() {
+        [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((n, i) =>
+            this.playTone(n, 'triangle', 0.25, 0.2, i * 0.09));
+    },
+
+    victory() {
+        const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        const times = [0, 0.12, 0.24, 0.36, 0.52, 0.66];
+        notes.forEach((n, i) => this.playTone(n, 'triangle', 0.35, 0.22, times[i]));
+    },
+
+    /* පසුබිම් සංගීතය: සෙමින් වැයෙන pentatonic kalimba තනුවක් */
+    startBgMusic() {
+        if (this.musicInterval) return;
+        this.init();
+        const melody = [
+            261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 392.00,
+            440.00, 523.25, 440.00, 392.00, 329.63, 293.66, 329.63, 261.63
+        ];
+        const bass = { 0: 130.81, 4: 146.83, 8: 174.61, 12: 130.81 };
+
+        const note = (freq, vol, len) => {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(vol, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + len);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + len + 0.05);
+        };
+
+        this.musicInterval = setInterval(() => {
+            if (!this.musicEnabled || document.hidden) return;
+            if (!this.ctx || this.ctx.state !== 'running') return;
+            const i = this.noteIndex % melody.length;
+            this.noteIndex++;
+            note(melody[i], 0.05, 0.7);
+            if (bass[i]) note(bass[i], 0.045, 1.6);
+        }, 520);
+    }
+};
+
+/* සංගීත බොත්තම (අයිකනය පමණි) */
+function renderMusicIcon() {
+    const on = AudioEngine.musicEnabled;
+    document.getElementById('music-on-icon').classList.toggle('hidden', !on);
+    document.getElementById('music-off-icon').classList.toggle('hidden', on);
+    const btn = document.getElementById('music-btn');
+    btn.setAttribute('aria-pressed', String(on));
+    btn.title = on ? 'පසුබිම් සංගීතය නවත්වන්න' : 'පසුබිම් සංගීතය ධාවනය කරන්න';
+}
+
+function toggleMusic() {
+    AudioEngine.init();
+    AudioEngine.musicEnabled = !AudioEngine.musicEnabled;
+    store.set('sankhya_music', AudioEngine.musicEnabled ? '1' : '0');
+    renderMusicIcon();
+    if (AudioEngine.musicEnabled) AudioEngine.startBgMusic();
+}
+
+function toggleSFX() {
+    AudioEngine.sfxEnabled = !AudioEngine.sfxEnabled;
+    document.getElementById('sfx-icon').textContent = AudioEngine.sfxEnabled ? '🔊' : '🔈';
+    if (AudioEngine.sfxEnabled) AudioEngine.click();
+}
+
+/* බ්‍රවුසර නීති නිසා ශබ්දය ආරම්භ කළ හැක්කේ පළමු ස්පර්ශයෙන් පසුවයි */
+document.addEventListener('pointerdown', function firstTouch() {
+    if (AudioEngine.musicEnabled) AudioEngine.startBgMusic();
+    document.removeEventListener('pointerdown', firstTouch, true);
+}, true);
+
+</script>
+    <script>
+/* =========================================================================
+   ක්‍රීඩා තර්කනය: ලියාපදිංචිය, ප්‍රශ්න, ලකුණු, මට්ටම්
+   ========================================================================= */
+
+/* වැරදි පිළිතුරකට පසු පැහැදිලි කිරීම පෙන්වන්නද? (ඉඟි බොත්තම ඉවත් කර ඇත) */
+const SHOW_EXPLANATION_ON_WRONG = true;
+
+let player = null;   // { name, phone }
+let gameState = newGameState();
+
+function newGameState() {
+    return {
+        isAdventure: false, lessonId: '', modeLabel: '', questions: [], currentIndex: 0,
+        score: 0, streak: 0, lives: 3, correctCount: 0, answeredCount: 0,
+        answered: false, saved: false
+    };
+}
+
+const SCREENS = ['screen-register', 'screen-home', 'screen-game', 'screen-result'];
+
+function switchScreen(id) {
+    SCREENS.forEach(s => document.getElementById(s).classList.add('hidden'));
+    const el = document.getElementById(id);
+    el.classList.remove('hidden');
+    el.classList.remove('animate-pop'); void el.offsetWidth; el.classList.add('animate-pop');
+    window.scrollTo({ top: 0 });
+}
+
+/* ---------------------------------------------------------------------------
+   ලියාපදිංචිය (සම්පූර්ණ නම + දුරකථන අංකය)
+   --------------------------------------------------------------------------- */
+function normalizePhone(raw) {
+    let d = raw.replace(/[\s\-().]/g, '');
+    if (d.startsWith('+')) d = d.slice(1);
+    if (!/^\d+$/.test(d)) return null;
+    if (d.length === 11 && d.startsWith('94')) d = d.slice(2);
+    if (d.length === 10 && d.startsWith('0')) d = d.slice(1);
+    if (d.length !== 9 || d[0] === '0') return null;
+    return '0' + d;
+}
+
+function setFieldError(inputId, errorId, msg) {
+    document.getElementById(errorId).textContent = msg || '';
+    document.getElementById(inputId).classList.toggle('invalid', !!msg);
+}
+
+function submitRegistration() {
+    const name = document.getElementById('reg-name').value.trim().replace(/\s+/g, ' ');
+    const phoneRaw = document.getElementById('reg-phone').value.trim();
+    let ok = true;
+
+    const nameOk = /^[\p{L}\p{M}\u200c\u200d.'’\- ]+$/u.test(name);
+    if (name.length < 3 || name.split(' ').length < 2 || !nameOk) {
+        setFieldError('reg-name', 'reg-name-error', 'කරුණාකර සම්පූර්ණ නම ඇතුළත් කරන්න (අවම වචන දෙකක්).');
+        ok = false;
+    } else setFieldError('reg-name', 'reg-name-error', '');
+
+    const phone = normalizePhone(phoneRaw);
+    if (!phone) {
+        setFieldError('reg-phone', 'reg-phone-error', 'වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න (උදා: 0771234567).');
+        ok = false;
+    } else setFieldError('reg-phone', 'reg-phone-error', '');
+
+    if (!ok) { AudioEngine.error(); return; }
+
+    player = { name, phone };
+    try { sessionStorage.setItem('sankhya_player', JSON.stringify(player)); } catch (e) {}
+    AudioEngine.init();
+    if (AudioEngine.musicEnabled) AudioEngine.startBgMusic();
+    AudioEngine.click();
+    enterHome();
+}
+
+/* පාඩම් Firestore වෙතින් (නැතහොත් built-in) පූරණය කිරීම */
+let lessons = [];
+const CARD_BG = ['from-emerald-500 to-teal-700 border-emerald-300/40', 'from-sky-500 to-blue-700 border-sky-300/40',
+    'from-purple-500 to-indigo-700 border-purple-300/40', 'from-amber-500 to-orange-600 border-amber-200/50'];
+const shuffle = a => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+
+async function loadLessons() {
+    try { const t = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000));
+        lessons = (await Promise.race([DB.getLessons(), t])).filter(l => (l.questions || []).length); }
+    catch (e) { console.error(e); lessons = []; }
+    if (!lessons.length) lessons = BUILTIN_LESSONS;
+}
+
+function renderLessonCards() {
+    document.getElementById('lesson-grid').innerHTML = lessons.map((l, i) => `
+        <button onclick="startLevel('${l.id}')" class="game-btn bg-gradient-to-br ${CARD_BG[i % 4]} p-4 rounded-2xl border-2 flex flex-col justify-between text-left">
+            <div>
+                <div class="flex items-center justify-between mb-2"><span class="bg-black/25 text-xs font-bold px-2.5 py-0.5 rounded-full">පාඩම ${i + 1}</span><span class="text-2xl">${l.icon || '📘'}</span></div>
+                <h3 class="font-bold text-base sm:text-lg text-white mb-1">${l.title}</h3>
+                <p class="text-xs text-white/80">${l.desc || ''}</p>
+            </div>
+            <div class="mt-3 text-xs font-bold text-amber-200">ආරම්භ කරන්න ➔</div>
+        </button>`).join('');
+}
+
+async function enterHome() {
+    document.getElementById('home-player-name').textContent = player.name;
+    document.getElementById('hud-stats').classList.add('hidden');
+    switchScreen('screen-home');
+    await loadLessons();
+    renderLessonCards();
+}
+
+function changePlayer() {
+    AudioEngine.click();
+    player = null;
+    try { sessionStorage.removeItem('sankhya_player'); } catch (e) {}
+    document.getElementById('reg-name').value = '';
+    document.getElementById('reg-phone').value = '';
+    document.getElementById('hud-stats').classList.add('hidden');
+    switchScreen('screen-register');
+}
+
+function goHome() {
+    AudioEngine.click();
+    const inGame = !document.getElementById('screen-game').classList.contains('hidden');
+    if (inGame && gameState.answeredCount > 0) recordResult('quit');
+    if (!player) {
+        document.getElementById('hud-stats').classList.add('hidden');
+        switchScreen('screen-register');
+        return;
+    }
+    enterHome();
+}
+
+/* ---------------------------------------------------------------------------
+   ලකුණු මට්ටම් (Levels) - HUD සහ ලැයිස්තුව
+   --------------------------------------------------------------------------- */
+function renderRankLegend() {
+    document.getElementById('rank-legend').innerHTML = RANKS.map(r => `
+        <span class="px-2.5 py-1 rounded-full bg-black/25 border border-white/15" style="color:${r.color}">
+            ${r.icon} මට්ටම ${r.level}: ${r.name} <span class="math-font opacity-80">(${r.min}+)</span>
+        </span>`).join('');
+}
+
+function updateHUD() {
+    const s = gameState.score;
+    document.getElementById('score-display').textContent = s;
+    document.getElementById('streak-display').textContent = gameState.streak;
+    document.getElementById('lives-display').innerHTML =
+        '❤️'.repeat(Math.max(0, gameState.lives)) + '🖤'.repeat(Math.max(0, 3 - gameState.lives));
+
+    const r = getRank(s), next = getNextRank(s);
+    const pct = next ? ((s - r.min) / (next.min - r.min)) * 100 : 100;
+    document.getElementById('rank-hud-name').textContent = `${r.icon} මට්ටම ${r.level}`;
+    document.getElementById('rank-hud-bar').style.width = pct + '%';
+    document.getElementById('rank-hud').title = next
+        ? `${r.name} • ඊළඟ මට්ටමට තව ලකුණු ${next.min - s}ක් අවශ්‍යයි`
+        : `${r.name} • ඉහළම මට්ටම!`;
+}
+
+/* ---------------------------------------------------------------------------
+   ක්‍රීඩාව ආරම්භ කිරීම
+   --------------------------------------------------------------------------- */
+function beginGame(isAdventure, lessonId, label, questions) {
+    AudioEngine.init();
+    AudioEngine.click();
+    if (AudioEngine.musicEnabled) AudioEngine.startBgMusic();
+
+    gameState = newGameState();
+    gameState.isAdventure = isAdventure;
+    gameState.lessonId = lessonId; gameState.modeLabel = label;
+    gameState.questions = questions;
+
+    document.getElementById('hud-stats').classList.remove('hidden');
+    updateHUD();
+    switchScreen('screen-game');
+    renderQuestion();
+}
+
+function startLevel(id) {
+    const l = lessons.find(x => x.id === id);
+    if (l) beginGame(false, id, l.title, l.questions.map(q => ({ ...q, lessonTitle: l.title })));
+}
+
+function startFullAdventure() {
+    const qs = lessons.flatMap(l => l.questions.slice(0, 3).map(q => ({ ...q, lessonTitle: l.title })));
+    if (qs.length) beginGame(true, '', 'සම්පූර්ණ වික්‍රමය (සියලු පාඩම්)', qs);
+}
+
+function replayCurrent() {
+    if (gameState.isAdventure) startFullAdventure(); else startLevel(gameState.lessonId);
+}
+
+/* ---------------------------------------------------------------------------
+   ප්‍රශ්න පෙන්වීම
+   --------------------------------------------------------------------------- */
+function renderQuestion() {
+    const q = gameState.questions[gameState.currentIndex];
+    gameState.answered = false;
+
+    document.getElementById('level-badge').textContent = q.lessonTitle;
+    document.getElementById('question-counter').textContent = `ප්‍රශ්නය ${gameState.currentIndex + 1} / ${gameState.questions.length}`;
+    document.getElementById('progress-bar').style.width = `${((gameState.currentIndex + 1) / gameState.questions.length) * 100}%`;
+    document.getElementById('question-text').textContent = q.prompt;
+    document.getElementById('explain-box').classList.add('hidden');
+    document.getElementById('feedback-area').classList.add('hidden');
+
+    const stage = document.getElementById('visual-stage');
+    stage.classList.toggle('hidden', q.type === 'sequence' && !(q.items || []).length);
+    if (q.type === 'sequence') {
+        const cardsHTML = (q.items || []).map((item, idx) => {
+            const isMissing = item.includes('?');
+            const style = isMissing
+                ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 border-2 border-amber-200 animate-pulse scale-105'
+                : 'bg-indigo-950/90 text-white border-2 border-indigo-400/40';
+            const arrow = idx < q.items.length - 1
+                ? `<span class="text-indigo-400 font-bold text-lg sm:text-2xl">➔</span>` : '';
+            return `<div class="math-font px-4 py-3 sm:px-6 sm:py-4 rounded-2xl text-xl sm:text-3xl font-extrabold shadow-lg ${style}">${item}</div>${arrow}`;
+        }).join('');
+        stage.innerHTML = `<div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 animate-pop">${cardsHTML}</div>`;
+    } else {
+        stage.innerHTML = `<div class="w-full flex justify-center animate-pop">${renderVisualSVG(q.type)}</div>`;
+    }
+
+    const gemColors = [
+        'from-indigo-500 to-blue-600 border-indigo-300/40',
+        'from-purple-500 to-fuchsia-600 border-purple-300/40',
+        'from-teal-500 to-emerald-600 border-teal-300/40',
+        'from-rose-500 to-pink-600 border-rose-300/40'
+    ];
+    const labels = ['A', 'B', 'C', 'D'];
+    const grid = document.getElementById('options-grid');
+    grid.innerHTML = '';
+    shuffle(q.options).forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `option-btn game-btn bg-gradient-to-br ${gemColors[idx % 4]} border-2 p-4 sm:p-5 rounded-2xl flex items-center justify-between text-left`;
+        btn.dataset.value = opt;
+        btn.innerHTML = `
+            <span class="w-8 h-8 rounded-xl bg-black/25 flex items-center justify-center font-bold text-sm text-amber-200">${labels[idx]}</span>
+            <span class="math-font text-xl sm:text-2xl font-extrabold text-white mx-auto pr-6">${opt}</span>`;
+        btn.addEventListener('click', () => selectAnswer(btn, opt));
+        grid.appendChild(btn);
+    });
+}
+
+function selectAnswer(btnElement, chosenValue) {
+    if (gameState.answered) return;
+    gameState.answered = true;
+    gameState.answeredCount++;
+
+    const q = gameState.questions[gameState.currentIndex];
+    const isCorrect = chosenValue === q.answer;
+
+    document.querySelectorAll('.option-btn').forEach(btn => {
+        btn.disabled = true;
+        if (btn.dataset.value === q.answer) {
+            btn.className = "option-btn bg-gradient-to-r from-emerald-500 to-green-600 border-4 border-emerald-200 p-4 sm:p-5 rounded-2xl flex items-center justify-between shadow-xl scale-[1.02]";
+        } else if (btn === btnElement && !isCorrect) {
+            btn.className = "option-btn bg-gradient-to-r from-red-600 to-rose-700 border-4 border-red-300 p-4 sm:p-5 rounded-2xl flex items-center justify-between animate-shake opacity-90";
+        } else {
+            btn.classList.add('opacity-45');
+        }
+    });
+
+    const feedbackMsg = document.getElementById('feedback-msg');
+    document.getElementById('feedback-area').classList.remove('hidden');
+    const rankBefore = getRank(gameState.score).level;
+
+    if (isCorrect) {
+        AudioEngine.correct();
+        gameState.streak++;
+        gameState.correctCount++;
+        const gained = 20 + (gameState.streak > 1 ? 5 : 0);
+        gameState.score += gained;
+        feedbackMsg.innerHTML = `<span class="text-emerald-300">🎉 නිවැරදියි! (+${gained} ලකුණු)</span>`;
+        launchMiniConfetti();
+
+        const rankAfter = getRank(gameState.score);
+        if (rankAfter.level > rankBefore) {
+            setTimeout(() => AudioEngine.levelUp(), 450);
+            feedbackMsg.innerHTML += `<br><span class="text-amber-300">🆙 මට්ටම ඉහළ ගියා! ${rankAfter.icon} ${rankAfter.name}</span>`;
+        }
+    } else {
+        AudioEngine.wrong();
+        gameState.streak = 0;
+        gameState.lives--;
+        feedbackMsg.innerHTML = `<span class="text-rose-300">❌ වැරදියි! නිවැරදි පිළිතුර: <strong class="math-font text-amber-300">${q.answer}</strong></span>`;
+        if (SHOW_EXPLANATION_ON_WRONG && q.hint) {
+            document.getElementById('explain-text').textContent = q.hint;
+            document.getElementById('explain-box').classList.remove('hidden');
+        }
+    }
+
+    updateHUD();
+
+    const last = gameState.lives <= 0 || gameState.currentIndex >= gameState.questions.length - 1;
+    document.getElementById('next-btn').textContent = last ? "ප්‍රතිඵල බලන්න 🏆" : "ඊළඟ ප්‍රශ්නය ➔";
+}
+
+function nextQuestion() {
+    AudioEngine.click();
+    if (gameState.lives <= 0 || gameState.currentIndex >= gameState.questions.length - 1) {
+        showResults();
+    } else {
+        gameState.currentIndex++;
+        renderQuestion();
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   ප්‍රතිඵල සුරැකීම සහ පෙන්වීම
+   --------------------------------------------------------------------------- */
+function recordResult(status) {
+    if (gameState.saved || !player) return;
+    gameState.saved = true;
+    if (window.DB) DB.savePlayer({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        name: player.name,
+        phone: player.phone,
+        mode: gameState.isAdventure ? 'adventure' : 'lesson',
+        modeLabel: gameState.modeLabel,
+        score: gameState.score,
+        correct: gameState.correctCount,
+        total: gameState.questions.length,
+        answered: gameState.answeredCount,
+        rankLevel: getRank(gameState.score).level,
+        status,
+        playedAt: new Date().toISOString()
+    }).catch(e => console.error('Save failed', e));
+}
+
+function showResults() {
+    recordResult('completed');
+    AudioEngine.victory();
+    launchFullConfetti();
+    document.getElementById('hud-stats').classList.add('hidden');
+    switchScreen('screen-result');
+
+    const total = gameState.questions.length;
+    const correct = gameState.correctCount;
+    const ratio = correct / total;
+    const rank = getRank(gameState.score), next = getNextRank(gameState.score);
+
+    document.getElementById('result-player').textContent = `සුභ පැතුම්, ${player ? player.name : ''}!`;
+    document.getElementById('final-score').textContent = gameState.score;
+    document.getElementById('final-correct').textContent = `${correct} / ${total}`;
+
+    const rankEl = document.getElementById('final-rank');
+    rankEl.textContent = `${rank.icon} මට්ටම ${rank.level}: ${rank.name}`;
+    rankEl.style.color = rank.color;
+    document.getElementById('final-rank-next').textContent = next
+        ? `ඊළඟ මට්ටමට (${next.icon} ${next.name}) තව ලකුණු ${next.min - gameState.score}ක් අවශ්‍යයි.`
+        : 'ඔබ ඉහළම මට්ටමට ළඟා වී ඇත! 🎉';
+
+    let stars = "⭐", title = "හොඳ උත්සාහයක්!";
+    let msg = "නැවත උත්සාහ කර ඉහළ මට්ටමකට ළඟා වන්න!";
+    if (ratio >= 0.8) {
+        stars = "⭐⭐⭐"; title = "අති විශිෂ්ටයි! ඔබ සංඛ්‍යා රටා ශූරයෙක්!";
+        msg = "ඔබ 8 වසර සංඛ්‍යා රටා පාඩමේ සියලු සංකල්ප ඉතා විශිෂ්ට ලෙස ප්‍රගුණ කර ඇත!";
+    } else if (ratio >= 0.5) {
+        stars = "⭐⭐"; title = "ඉතා හොඳයි!";
+        msg = "ඔබ බොහෝ ප්‍රශ්නවලට නිවැරදිව පිළිතුරු දුන්නා. තවදුරටත් පුහුණු වී තරු 3ම ලබාගන්න!";
+    }
+    document.getElementById('final-stars').textContent = stars;
+    document.getElementById('result-title').textContent = title;
+    document.getElementById('result-encouragement').textContent = msg;
+}
+
+/* ---------------------------------------------------------------------------
+   Confetti
+   --------------------------------------------------------------------------- */
+const canvas = document.getElementById('confetti-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function createConfetti(count) {
+    const colors = ['#fbbf24', '#34d399', '#38bdf8', '#f472b6', '#a78bfa', '#fb923c'];
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x: Math.random() * canvas.width, y: -10 - Math.random() * 100,
+            size: 6 + Math.random() * 7, color: colors[Math.floor(Math.random() * colors.length)],
+            speedY: 2.5 + Math.random() * 4, speedX: (Math.random() - 0.5) * 4,
+            rotation: Math.random() * 360, rotSpeed: (Math.random() - 0.5) * 10
+        });
+    }
+}
+const launchMiniConfetti = () => createConfetti(35);
+const launchFullConfetti = () => createConfetti(130);
+
+function animateConfetti() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.y += p.speedY; p.x += p.speedX; p.rotation += p.rotSpeed;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+        if (p.y > canvas.height + 20) particles.splice(i, 1);
+    }
+    requestAnimationFrame(animateConfetti);
+}
+
+/* ---------------------------------------------------------------------------
+   Init
+   --------------------------------------------------------------------------- */
+window.addEventListener('load', () => {
+    renderMusicIcon();
+    renderRankLegend();
+    animateConfetti();
+
+    ['reg-name', 'reg-phone'].forEach(id =>
+        document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitRegistration(); }));
+
+    try {
+        const saved = JSON.parse(sessionStorage.getItem('sankhya_player'));
+        if (saved && saved.name && saved.phone) { player = saved; enterHome(); }
+    } catch (e) {}
+});
+
+</script>
+</body>
+</html>
